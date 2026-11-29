@@ -1,0 +1,13 @@
+[project]
+name = "meshtastic-federator"
+version = "0.1.0"
+description = "Policy-aware, loop-safe MQTT federation gateway for Meshtastic communities"
+requires-python = ">=3.11"
+dependencies = ["paho-mqtt>=2.0,<3", "PyYAML>=6.0", "meshtastic>=2.6"]
+
+[project.scripts]
+meshtastic-federator = "federator.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

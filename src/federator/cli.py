@@ -1,0 +1,58 @@
+import argparse
+import http.server
+import logging
+import os
+import signal
+import threading
+import time
+
+import yaml
+
+from .gateway import Gateway
+from .store import Store
+
+
+def _metrics_server(gateway, host, port):
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.path != "/metrics":
+                self.send_response(404); self.end_headers(); return
+            lines = [f'federator_info{{gateway="{gateway.gateway_id}",mode="{gateway.mode}"}} 1']
+            for key, value in gateway.stats.items():
+                lines.append(f'federator_{key} {value}')
+            body = ("\n".join(lines) + "\n").encode()
+            self.send_response(200); self.send_header("Content-Type", "text/plain; version=0.0.4"); self.end_headers(); self.wfile.write(body)
+        def log_message(self, *_): pass
+    server = http.server.ThreadingHTTPServer((host, port), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Meshtastic MQTT federation gateway")
+    parser.add_argument("--config", required=True)
+    parser.add_argument("--log-level", default="INFO")
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=getattr(logging, args.log_level.upper()), format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    with open(args.config, encoding="utf-8") as fh:
+        config = yaml.safe_load(os.path.expandvars(fh.read()))
+    store = Store(config.get("database", "./federator.db"))
+    gateway = Gateway(config, store)
+    metrics = config.get("metrics", {})
+    server = _metrics_server(gateway, metrics.get("host", "127.0.0.1"), int(metrics.get("port", 9108)))
+    gateway.start()
+    stop = threading.Event()
+    # The service normally runs in the main thread, but keeping this guard
+    # makes the runtime usable from integration tests and embedding hosts.
+    if threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGINT, lambda *_: stop.set())
+        signal.signal(signal.SIGTERM, lambda *_: stop.set())
+    try:
+        while not stop.wait(1):
+            pass
+    finally:
+        gateway.stop(); server.shutdown(); store.close()
+
+
+if __name__ == "__main__":
+    main()

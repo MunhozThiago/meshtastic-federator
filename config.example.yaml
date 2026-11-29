@@ -1,0 +1,35 @@
+gateway_id: galicia-lab-01
+database: ./federator.db
+metrics:
+  host: 127.0.0.1
+  port: 9108
+mode: observe
+dedup_ttl_seconds: 600
+max_payload_bytes: 8192
+default_ttl: 4
+
+# Each peer is independent. Start with subscribe_only/observe mode.
+peers:
+  galicia:
+    url: mqtt://mqtt.mesh.comunidadeozulo.org:1883
+    username: "${GALICIA_MQTT_USERNAME}"
+    password: "${GALICIA_MQTT_PASSWORD}"
+    topics:
+      - msh/EU_868/2/e/+/+
+    direction: subscribe_only
+    tls: false
+    allow_channels: [Iberia]
+    allow_portnums: [TEXT_MESSAGE_APP, NODEINFO_APP, POSITION_APP, TELEMETRY_APP]
+  portugal:
+    url: mqtt://mqtt.meshtastic.pt:1883
+    username: "${PORTUGAL_MQTT_USERNAME}"
+    password: "${PORTUGAL_MQTT_PASSWORD}"
+    topics:
+      - msh/+/2/e/+/+
+    direction: subscribe_only
+    tls: false
+    allow_channels: [Iberia]
+    allow_portnums: [TEXT_MESSAGE_APP, NODEINFO_APP, POSITION_APP, TELEMETRY_APP]
+
+# Change mode to bridge only after read-only observation and peer approval.
+# mode: bridge
