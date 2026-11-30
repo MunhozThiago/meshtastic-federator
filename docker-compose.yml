@@ -1,0 +1,27 @@
+services:
+  galicia-broker:
+    image: eclipse-mosquitto:2
+    command: mosquitto -c /mosquitto-no-auth.conf
+    volumes: ["./lab/mosquitto-no-auth.conf:/mosquitto-no-auth.conf:ro"]
+    ports: ["1883:1883"]
+  portugal-broker:
+    image: eclipse-mosquitto:2
+    command: mosquitto -c /mosquitto-no-auth.conf
+    volumes: ["./lab/mosquitto-no-auth.conf:/mosquitto-no-auth.conf:ro"]
+    ports: ["1884:1883"]
+  federator:
+    build: .
+    image: meshtastic-federator:local
+    depends_on: [galicia-broker, portugal-broker]
+    volumes: ["./lab/config.yaml:/config/config.yaml:ro", "./lab/data:/data"]
+    ports: ["9108:9108", "8088:8088"]
+  galicia-simulator:
+    image: meshtastic-federator:local
+    depends_on: [galicia-broker]
+    command: ["python", "/lab/simulator.py", "--broker", "galicia-broker", "--origin", "galicia"]
+    volumes: ["./lab:/lab:ro"]
+  portugal-simulator:
+    image: meshtastic-federator:local
+    depends_on: [portugal-broker]
+    command: ["python", "/lab/simulator.py", "--broker", "portugal-broker", "--origin", "portugal"]
+    volumes: ["./lab:/lab:ro"]

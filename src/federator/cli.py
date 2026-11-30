@@ -10,6 +10,7 @@ import yaml
 
 from .gateway import Gateway
 from .store import Store
+from .dashboard import serve
 
 
 def _metrics_server(gateway, host, port):
@@ -40,6 +41,8 @@ def main(argv=None):
     gateway = Gateway(config, store)
     metrics = config.get("metrics", {})
     server = _metrics_server(gateway, metrics.get("host", "127.0.0.1"), int(metrics.get("port", 9108)))
+    dashboard_config = config.get("dashboard", {})
+    dashboard = serve(store, gateway, dashboard_config.get("host", "127.0.0.1"), int(dashboard_config.get("port", 8088)))
     gateway.start()
     stop = threading.Event()
     # The service normally runs in the main thread, but keeping this guard
@@ -51,7 +54,7 @@ def main(argv=None):
         while not stop.wait(1):
             pass
     finally:
-        gateway.stop(); server.shutdown(); store.close()
+        gateway.stop(); server.shutdown(); dashboard.shutdown(); store.close()
 
 
 if __name__ == "__main__":

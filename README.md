@@ -37,6 +37,29 @@ python -m federator --config config.yaml
 
 Metrics are available at `http://127.0.0.1:9108/metrics`.
 
+## Local live federation lab
+
+Docker Desktop is enough to run two isolated Mosquitto brokers, two simulated
+Meshtastic communities, the federator, and a browser dashboard:
+
+```powershell
+docker compose up --build
+Start-Process http://localhost:8088
+```
+
+The dashboard shows the packet trace and a topology view. The simulators publish
+valid Meshtastic `ServiceEnvelope` protobufs into separate local brokers. The
+federator forwards accepted packets between them, then drops the returning copy
+as a duplicate. This exercises the same loop-prevention path used by a real
+Galicia/Portugal peer without transmitting anything over LoRa or publishing to
+community infrastructure.
+
+Stop it with:
+
+```powershell
+docker compose down
+```
+
 ## Live Galicia/Portugal test
 
 1. Obtain explicit peering credentials/permission from both broker operators.

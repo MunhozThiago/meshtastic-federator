@@ -39,6 +39,16 @@ class Store:
             )
             self.db.commit()
 
+    def recent(self, limit: int = 100):
+        with self._lock:
+            rows = self.db.execute(
+                "SELECT seen_at,peer,topic,packet_id,payload_hash,channel_id,portnum,decision,reason,path,ttl,payload_size FROM packets ORDER BY id DESC LIMIT ?",
+                (max(1, min(limit, 500)),),
+            ).fetchall()
+        fields = ("seen_at", "peer", "topic", "packet_id", "payload_hash", "channel_id",
+                  "portnum", "decision", "reason", "path", "ttl", "payload_size")
+        return [dict(zip(fields, row)) for row in rows]
+
     def close(self):
         with self._lock:
             self.db.close()
