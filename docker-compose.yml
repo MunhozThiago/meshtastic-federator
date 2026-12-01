@@ -9,6 +9,11 @@ services:
     command: mosquitto -c /mosquitto-no-auth.conf
     volumes: ["./lab/mosquitto-no-auth.conf:/mosquitto-no-auth.conf:ro"]
     ports: ["1884:1883"]
+  community-n-broker:
+    image: eclipse-mosquitto:2
+    command: mosquitto -c /mosquitto-no-auth.conf
+    volumes: ["./lab/mosquitto-no-auth.conf:/mosquitto-no-auth.conf:ro"]
+    ports: ["1886:1883"]
   federator:
     build: .
     image: meshtastic-federator:local
@@ -24,4 +29,9 @@ services:
     image: meshtastic-federator:local
     depends_on: [portugal-broker]
     command: ["python", "/lab/simulator.py", "--broker", "portugal-broker", "--origin", "portugal"]
+    volumes: ["./lab:/lab:ro"]
+  community-n-simulator:
+    image: meshtastic-federator:local
+    depends_on: [community-n-broker]
+    command: ["python", "/lab/simulator.py", "--broker", "community-n-broker", "--origin", "community-n"]
     volumes: ["./lab:/lab:ro"]

@@ -10,7 +10,7 @@ while True:
         client.connect(args.broker, 1883, 60); break
     except Exception as exc:
         print('waiting for broker', args.broker, exc, flush=True); time.sleep(2)
-client.loop_start(); packet_id = 1000 if args.origin == 'galicia' else 2000
+client.loop_start(); packet_id = {'galicia': 1000, 'portugal': 2000, 'community-n': 3000}.get(args.origin, 9000)
 while True:
     envelope = mqtt_pb2.ServiceEnvelope(channel_id='Iberia', gateway_id='!sim' + args.origin[:4])
     envelope.packet.id = packet_id
@@ -19,4 +19,4 @@ while True:
     topic = 'msh/EU_868/2/e/Iberia/!sim' + args.origin[:4]
     client.publish(topic, envelope.SerializeToString(), qos=0, retain=False)
     print('published', args.origin, packet_id, flush=True)
-    packet_id += 1; time.sleep(5 if args.origin == 'galicia' else 7)
+    packet_id += 1; time.sleep({'galicia': 5, 'portugal': 7, 'community-n': 11}.get(args.origin, 9))

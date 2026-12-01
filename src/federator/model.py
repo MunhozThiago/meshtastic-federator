@@ -13,6 +13,8 @@ class PeerConfig:
     tls: bool = False
     allow_channels: tuple[str, ...] = ()
     allow_portnums: tuple[str, ...] = ()
+    max_hops: int = 4
+    allow_downlink: bool = False
 
 
 @dataclass

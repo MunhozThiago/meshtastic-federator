@@ -17,6 +17,16 @@ Current scope:
 - SQLite packet trace
 - Prometheus-style metrics endpoint
 - Reconnect handling
+- A three-community local lab profile for star-topology testing
+
+Current federation boundary:
+
+The current service is safe for a single bridge gateway connecting multiple
+brokers. It is not yet a safe multi-gateway global federation protocol: raw
+`msh/...` packets do not carry a federation path or TTL between independent
+gateways. Do not connect multiple independent federators bidirectionally until
+the `fed/` metadata transport and signed peering policy described in
+`docs/global-federation-roadmap.md` are implemented.
 
 ## Safety model
 
@@ -49,10 +59,10 @@ Start-Process http://localhost:8088
 
 The dashboard shows the packet trace and a topology view. The simulators publish
 valid Meshtastic `ServiceEnvelope` protobufs into separate local brokers. The
-federator forwards accepted packets between them, then drops the returning copy
-as a duplicate. This exercises the same loop-prevention path used by a real
-Galicia/Portugal peer without transmitting anything over LoRa or publishing to
-community infrastructure.
+three-community profile forwards accepted packets from one gateway to the other
+brokers and drops returning copies as duplicates. This exercises the current
+single-gateway behavior without transmitting anything over LoRa or publishing
+to community infrastructure.
 
 Stop it with:
 

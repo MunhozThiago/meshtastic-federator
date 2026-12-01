@@ -28,7 +28,9 @@ class Gateway:
                                           password=raw.get("password", ""), topics=tuple(raw.get("topics", [])),
                                           direction=raw.get("direction", "subscribe_only"), tls=bool(raw.get("tls", False)),
                                           allow_channels=tuple(raw.get("allow_channels", [])),
-                                          allow_portnums=tuple(raw.get("allow_portnums", [])))
+                                          allow_portnums=tuple(raw.get("allow_portnums", [])),
+                                          max_hops=int(raw.get("max_hops", config.get("default_ttl", 4))),
+                                          allow_downlink=bool(raw.get("allow_downlink", False)))
 
     def _client(self, peer: PeerConfig) -> mqtt.Client:
         client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"fed-{self.gateway_id}-{peer.name}")
@@ -60,6 +62,9 @@ class Gateway:
             return
         for name, peer in self.peers.items():
             if name == source.name or peer.direction not in ("publish_only", "bidirectional"):
+                continue
+            if packet.ttl <= 0 or peer.max_hops <= 0:
+                self.stats["ttl_dropped"] += 1
                 continue
             client = self.clients.get(name)
             if client:
