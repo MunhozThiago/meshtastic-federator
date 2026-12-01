@@ -11,9 +11,10 @@ except ImportError:  # pragma: no cover
 
 PORTNUM_NAMES = {
     1: "TEXT_MESSAGE_APP",
-    4: "POSITION_APP",
-    8: "NODEINFO_APP",
+    3: "POSITION_APP",
+    4: "NODEINFO_APP",
     67: "TELEMETRY_APP",
+    73: "MAP_REPORT_APP",
 }
 
 
@@ -47,13 +48,23 @@ def inspect_payload(payload: bytes) -> dict[str, Any]:
     if packet.HasField("decoded"):
         value = int(packet.decoded.portnum)
         info["portnum"] = PORTNUM_NAMES.get(value, str(value))
-        if value == 4 and mesh_pb2 is not None:
+        if value == 3 and mesh_pb2 is not None:
             position = mesh_pb2.Position()
             try:
                 position.ParseFromString(packet.decoded.payload)
                 if position.latitude_i or position.longitude_i:
                     info["position"] = {"lat": position.latitude_i / 1e7, "lon": position.longitude_i / 1e7,
                                          "alt": position.altitude}
+            except Exception:
+                pass
+        elif value == 73:
+            try:
+                report = mqtt_pb2.MapReport()
+                report.ParseFromString(packet.decoded.payload)
+                if report.latitude_i or report.longitude_i:
+                    info["position"] = {"lat": report.latitude_i / 1e7,
+                                         "lon": report.longitude_i / 1e7,
+                                         "alt": report.altitude}
             except Exception:
                 pass
     return info
