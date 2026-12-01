@@ -29,6 +29,8 @@ def validate(config: dict) -> dict:
             raise ConfigError(f"peer {name} has invalid MQTT URL")
         if peer.get("direction", "subscribe_only") not in {"subscribe_only", "publish_only", "bidirectional"}:
             raise ConfigError(f"peer {name} has invalid direction")
+        if peer.get("transport", "raw") not in {"raw", "federation"}:
+            raise ConfigError(f"peer {name} has invalid transport")
         if not peer.get("topics"):
             raise ConfigError(f"peer {name} must declare a topic allowlist")
         client_id = peer.get("client_id", "")

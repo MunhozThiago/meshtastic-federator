@@ -91,3 +91,17 @@ python -m federator --config config.yaml
 The Portugal community currently publishes these public MQTT credentials in its [getting-started guide](https://meshtastic.pt/getstarted). Galicia credentials must come from the local broker configuration/operator.
 
 The service does not alter Meshtastic `ServiceEnvelope` bytes. Cross-preset or cross-PSK RF bridging is not implemented by this package; it requires a second radio and a separate RF adapter.
+
+## Production deployment
+
+Use `docker-compose.production.yml` with a private `.env` file and a reviewed
+`config.yaml`. The image runs as a non-root user, stores state in a named
+volume, exposes health and readiness endpoints, and binds its management ports
+to loopback by default. Put HTTPS authentication and external access in a
+reverse proxy. Keep `mode: observe` until the peer operators approve a written
+public-channel policy.
+
+For gateway-to-gateway federation, set a peer's `transport` to `federation`.
+That uses the `fed/v1/forward/<event-id>` envelope with origin, path, payload
+hash identity, and a decreasing TTL. Raw `msh/...` forwarding is intended only
+for a single approved bridge gateway.

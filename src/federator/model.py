@@ -16,6 +16,8 @@ class PeerConfig:
     max_hops: int = 4
     allow_downlink: bool = False
     client_id: str = ""
+    transport: str = "raw"
+    federation_topic: str = "fed/v1/forward"
 
 
 @dataclass

@@ -1,4 +1,5 @@
 import logging
+import json
 import threading
 from collections import Counter
 from urllib.parse import urlparse
@@ -7,6 +8,7 @@ import paho.mqtt.client as mqtt
 
 from .model import PeerConfig
 from .policy import Policy
+from .federation import FederationEvent
 
 LOG = logging.getLogger("federator")
 
@@ -31,7 +33,9 @@ class Gateway:
                                           allow_portnums=tuple(raw.get("allow_portnums", [])),
                                           max_hops=int(raw.get("max_hops", config.get("default_ttl", 4))),
                                           allow_downlink=bool(raw.get("allow_downlink", False)),
-                                          client_id=raw.get("client_id", ""))
+                                          client_id=raw.get("client_id", ""),
+                                          transport=raw.get("transport", "raw"),
+                                          federation_topic=raw.get("federation_topic", "fed/v1/forward"))
 
     def _client(self, peer: PeerConfig) -> mqtt.Client:
         client_id = peer.client_id or f"fed-{self.gateway_id}-{peer.name}"
@@ -54,10 +58,25 @@ class Gateway:
         for topic in peer.topics:
             client.subscribe(topic, qos=0)
             LOG.info("peer=%s subscribed topic=%s", peer.name, topic)
+        if peer.transport == "federation":
+            client.subscribe(peer.federation_topic + "/#", qos=0)
 
     def _on_message(self, source: PeerConfig, msg):
         self.stats["received"] += 1
-        packet = self.policy.evaluate(source, msg.topic, bytes(msg.payload))
+        event = None
+        topic = msg.topic
+        payload = bytes(msg.payload)
+        if msg.topic.startswith(source.federation_topic + "/"):
+            try:
+                event = FederationEvent.decode(payload)
+            except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+                self.stats["federation_invalid"] += 1
+                return
+            if self.gateway_id in event.path:
+                self.stats["federation_loop"] += 1
+                return
+            topic, payload = event.origin_topic, event.payload
+        packet = self.policy.evaluate(source, topic, payload)
         self.stats[packet.decision] += 1
         LOG.info("peer=%s decision=%s reason=%s packet_id=%s topic=%s", source.name, packet.decision, packet.reason, packet.packet_id, msg.topic)
         if self.mode != "bridge" or packet.decision != "accept":
@@ -70,7 +89,17 @@ class Gateway:
                 continue
             client = self.clients.get(name)
             if client:
-                result = client.publish(msg.topic, msg.payload, qos=0, retain=False)
+                outgoing = payload
+                outgoing_topic = topic
+                if peer.transport == "federation":
+                    next_event = (event.next(self.gateway_id) if event else
+                                   FederationEvent.create(self.gateway_id, topic, payload, peer.max_hops))
+                    if next_event is None:
+                        self.stats["ttl_dropped"] += 1
+                        continue
+                    outgoing = next_event.encode()
+                    outgoing_topic = peer.federation_topic + "/" + next_event.event_id
+                result = client.publish(outgoing_topic, outgoing, qos=0, retain=False)
                 if result.rc == mqtt.MQTT_ERR_SUCCESS:
                     self.stats["forwarded"] += 1
                 else:
