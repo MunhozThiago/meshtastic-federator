@@ -23,6 +23,7 @@ class Gateway:
                              int(config.get("default_ttl", 4)), store)
         self.peers: dict[str, PeerConfig] = {}
         self.clients: dict[str, mqtt.Client] = {}
+        self.peer_connected: dict[str, bool] = {}
         self.stats = Counter()
         self._stop = threading.Event()
         for name, raw in config.get("peers", {}).items():
@@ -36,6 +37,7 @@ class Gateway:
                                           client_id=raw.get("client_id", ""),
                                           transport=raw.get("transport", "raw"),
                                           federation_topic=raw.get("federation_topic", "fed/v1/forward"))
+            self.peer_connected[name] = False
 
     def _client(self, peer: PeerConfig) -> mqtt.Client:
         client_id = peer.client_id or f"fed-{self.gateway_id}-{peer.name}"
@@ -47,7 +49,7 @@ class Gateway:
             client.tls_set()
         client.on_connect = lambda c, u, flags, reason, properties=None: self._on_connect(peer, c, reason)
         client.on_message = lambda c, u, msg: self._on_message(peer, msg)
-        client.on_disconnect = lambda c, u, flags, reason, properties=None: LOG.warning("peer=%s disconnected: %s", peer.name, reason)
+        client.on_disconnect = lambda c, u, flags, reason, properties=None: self._on_disconnect(peer, reason)
         return client
 
     def _on_connect(self, peer: PeerConfig, client: mqtt.Client, reason):
@@ -55,11 +57,16 @@ class Gateway:
         self.stats[f"connect_{peer.name}"] += 1
         if reason != 0:
             return
+        self.peer_connected[peer.name] = True
         for topic in peer.topics:
             client.subscribe(topic, qos=0)
             LOG.info("peer=%s subscribed topic=%s", peer.name, topic)
         if peer.transport == "federation":
             client.subscribe(peer.federation_topic + "/#", qos=0)
+
+    def _on_disconnect(self, peer: PeerConfig, reason):
+        self.peer_connected[peer.name] = False
+        LOG.warning("peer=%s disconnected: %s", peer.name, reason)
 
     def _on_message(self, source: PeerConfig, msg):
         self.stats["received"] += 1

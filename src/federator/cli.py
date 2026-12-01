@@ -20,11 +20,13 @@ def _metrics_server(gateway, host, port):
             if self.path == "/healthz":
                 self.send_response(200); self.end_headers(); self.wfile.write(b"ok\n"); return
             if self.path == "/readyz":
-                ready = bool(gateway.clients) and all(gateway.stats.get(f"connect_{name}", 0) > 0 for name in gateway.peers)
+                ready = bool(gateway.clients) and all(gateway.peer_connected.get(name, False) for name in gateway.peers)
                 self.send_response(200 if ready else 503); self.end_headers(); self.wfile.write(("ready\n" if ready else "not ready\n").encode()); return
             if self.path != "/metrics":
                 self.send_response(404); self.end_headers(); return
             lines = [f'federator_info{{gateway="{gateway.gateway_id}",mode="{gateway.mode}"}} 1']
+            lines.extend(f'federator_peer_connected{{peer="{name}"}} {int(connected)}'
+                         for name, connected in gateway.peer_connected.items())
             for key, value in gateway.stats.items():
                 lines.append(f'federator_{key} {value}')
             body = ("\n".join(lines) + "\n").encode()
