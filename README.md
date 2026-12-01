@@ -95,7 +95,16 @@ The service does not alter Meshtastic `ServiceEnvelope` bytes. Cross-preset or c
 ## Production deployment
 
 Use `docker-compose.production.yml` with a private `.env` file and a reviewed
-`config.yaml`. The image runs as a non-root user, stores state in a named
+`config.yaml`. Bootstrap from the templates with:
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item config.example.yaml config.yaml
+docker compose -f docker-compose.production.yml config --quiet
+docker compose -f docker-compose.production.yml up -d --build
+```
+
+Replace every `.env` placeholder before starting. The image runs as a non-root user, stores state in a named
 volume, exposes health and readiness endpoints, and binds its management ports
 to loopback by default. Put HTTPS authentication and external access in a
 reverse proxy. Keep `mode: observe` until the peer operators approve a written
