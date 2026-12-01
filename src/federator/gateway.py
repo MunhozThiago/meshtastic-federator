@@ -68,8 +68,11 @@ class Gateway:
                 continue
             client = self.clients.get(name)
             if client:
-                client.publish(msg.topic, msg.payload, qos=0, retain=False)
-                self.stats["forwarded"] += 1
+                result = client.publish(msg.topic, msg.payload, qos=0, retain=False)
+                if result.rc == mqtt.MQTT_ERR_SUCCESS:
+                    self.stats["forwarded"] += 1
+                else:
+                    self.stats["forward_failed"] += 1
 
     def start(self):
         for name, peer in self.peers.items():

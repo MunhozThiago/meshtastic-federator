@@ -1,0 +1,25 @@
+gateway_id: galicia-spain-observer
+database: ./spain-observer.db
+mode: observe
+dedup_ttl_seconds: 600
+max_payload_bytes: 8192
+default_ttl: 4
+metrics:
+  host: 127.0.0.1
+  port: 9110
+dashboard:
+  host: 127.0.0.1
+  port: 8091
+peers:
+  galicia:
+    url: mqtt://mqtt.mesh.comunidadeozulo.org:1883
+    username: "${GALICIA_MQTT_USERNAME}"
+    password: "${GALICIA_MQTT_PASSWORD}"
+    topics: [msh/EU_868/2/e/+/+]
+    direction: subscribe_only
+  spain:
+    url: mqtt://mqtt.meshtastic.es:1883
+    username: "${SPAIN_MQTT_USERNAME}"
+    password: "${SPAIN_MQTT_PASSWORD}"
+    topics: [msh/EU_868/2/e/+/+]
+    direction: subscribe_only

@@ -6,6 +6,8 @@ __pycache__/
 *.db-*
 config.yaml
 config.real.yaml
+config.spain.yaml
+spain-observer.db*
 real-observer.db*
 node-*-before-*.yaml
 .env

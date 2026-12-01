@@ -11,11 +11,17 @@ import yaml
 from .gateway import Gateway
 from .store import Store
 from .dashboard import serve
+from .config import validate
 
 
 def _metrics_server(gateway, host, port):
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
+            if self.path == "/healthz":
+                self.send_response(200); self.end_headers(); self.wfile.write(b"ok\n"); return
+            if self.path == "/readyz":
+                ready = bool(gateway.clients) and all(gateway.stats.get(f"connect_{name}", 0) > 0 for name in gateway.peers)
+                self.send_response(200 if ready else 503); self.end_headers(); self.wfile.write(("ready\n" if ready else "not ready\n").encode()); return
             if self.path != "/metrics":
                 self.send_response(404); self.end_headers(); return
             lines = [f'federator_info{{gateway="{gateway.gateway_id}",mode="{gateway.mode}"}} 1']
@@ -37,6 +43,7 @@ def main(argv=None):
     logging.basicConfig(level=getattr(logging, args.log_level.upper()), format="%(asctime)s %(levelname)s %(name)s %(message)s")
     with open(args.config, encoding="utf-8") as fh:
         config = yaml.safe_load(os.path.expandvars(fh.read()))
+    validate(config)
     store = Store(config.get("database", "./federator.db"))
     gateway = Gateway(config, store)
     metrics = config.get("metrics", {})
