@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from urllib.parse import urlparse
+import re
 
 
 class ConfigError(ValueError):
@@ -30,6 +31,9 @@ def validate(config: dict) -> dict:
             raise ConfigError(f"peer {name} has invalid direction")
         if not peer.get("topics"):
             raise ConfigError(f"peer {name} must declare a topic allowlist")
+        client_id = peer.get("client_id", "")
+        if client_id and not re.fullmatch(r"![0-9a-fA-F]{8}", client_id):
+            raise ConfigError(f"peer {name} client_id must be a Meshtastic node ID")
         if mode == "bridge" and peer.get("allow_downlink", False):
             raise ConfigError("RF downlink is not implemented by this gateway")
     return config

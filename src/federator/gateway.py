@@ -30,10 +30,12 @@ class Gateway:
                                           allow_channels=tuple(raw.get("allow_channels", [])),
                                           allow_portnums=tuple(raw.get("allow_portnums", [])),
                                           max_hops=int(raw.get("max_hops", config.get("default_ttl", 4))),
-                                          allow_downlink=bool(raw.get("allow_downlink", False)))
+                                          allow_downlink=bool(raw.get("allow_downlink", False)),
+                                          client_id=raw.get("client_id", ""))
 
     def _client(self, peer: PeerConfig) -> mqtt.Client:
-        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"fed-{self.gateway_id}-{peer.name}")
+        client_id = peer.client_id or f"fed-{self.gateway_id}-{peer.name}"
+        client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
         if peer.username:
             client.username_pw_set(peer.username, peer.password)
         parsed = urlparse(peer.url)

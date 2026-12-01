@@ -15,6 +15,7 @@ class PeerConfig:
     allow_portnums: tuple[str, ...] = ()
     max_hops: int = 4
     allow_downlink: bool = False
+    client_id: str = ""
 
 
 @dataclass
